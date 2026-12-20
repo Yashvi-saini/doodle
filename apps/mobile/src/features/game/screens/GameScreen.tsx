@@ -1,5 +1,12 @@
-import type { RoomSnapshot } from '@doodle/shared';
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
+import { CANVAS_ASPECT_RATIO, type RoomSnapshot } from '@doodle/shared';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../../components/Button';
 import { colors } from '../../../theme/colors';
@@ -25,6 +32,10 @@ export function GameScreen({ room }: GameScreenProps) {
   const totalRounds = useGameStore((state) => state.totalRounds);
   const connection = useGameStore((state) => state.connection);
   const seconds = useCountdown(room.turnEndsAt);
+  const { width: windowWidth } = useWindowDimensions();
+  // Full-width canvas height; the canvas shrinks below this when the keyboard needs room.
+  const canvasHeight =
+    (Math.min(windowWidth, MAX_CONTENT_WIDTH) - CONTENT_PADDING * 2) / CANVAS_ASPECT_RATIO;
 
   const isDrawer = room.drawerId === myId;
   const me = room.players.find((player) => player.userId === myId);
@@ -79,10 +90,8 @@ export function GameScreen({ room }: GameScreenProps) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      {/* Android draws edge-to-edge, so the window no longer resizes for the keyboard. */}
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <View style={styles.content}>
           <View style={styles.header}>
             <Text style={styles.round}>
@@ -103,7 +112,9 @@ export function GameScreen({ room }: GameScreenProps) {
             {headline}
           </Text>
 
-          <GameCanvas canDraw={canDraw} overlay={overlay} />
+          <View style={[styles.canvasArea, { flexBasis: canvasHeight }]}>
+            <GameCanvas canDraw={canDraw} overlay={overlay} />
+          </View>
 
           {connection === 'reconnecting' ? (
             <Text style={styles.reconnecting}>Reconnecting…</Text>
@@ -148,15 +159,18 @@ function DrawerTools() {
   );
 }
 
+const MAX_CONTENT_WIDTH = 720;
+const CONTENT_PADDING = 16;
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: {
     flex: 1,
     width: '100%',
-    maxWidth: 720,
+    maxWidth: MAX_CONTENT_WIDTH,
     alignSelf: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: CONTENT_PADDING,
     paddingBottom: 12,
     gap: 10,
   },
@@ -164,6 +178,7 @@ const styles = StyleSheet.create({
   round: { fontSize: 15, fontWeight: '800', color: colors.muted },
   timer: { fontSize: 24, fontWeight: '900', color: colors.ink, minWidth: 60, textAlign: 'center' },
   timerLow: { color: colors.accent },
+  canvasArea: { flexGrow: 0, flexShrink: 1, minHeight: 0, alignItems: 'center' },
   headline: {
     minHeight: 30,
     textAlign: 'center',

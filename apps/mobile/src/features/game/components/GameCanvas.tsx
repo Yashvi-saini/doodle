@@ -167,8 +167,10 @@ export function GameCanvas({ canDraw, overlay }: GameCanvasProps) {
 }
 
 const styles = StyleSheet.create({
+  // Fills the parent's height and keeps the ratio, so the canvas can shrink to make room.
   frame: {
-    width: '100%',
+    height: '100%',
+    maxWidth: '100%',
     aspectRatio: CANVAS_ASPECT_RATIO,
     borderRadius: 16,
     overflow: 'hidden',
